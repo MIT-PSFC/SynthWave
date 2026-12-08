@@ -23,6 +23,10 @@ def _average_phi0_poloidal_arc_spacing(
     """
     Estimate average poloidal arc spacing between each filament, when they cross near phi=0.
     Subfunction is necessary to calculate surface current density
+
+    The average is the poloidal arc length over the exact number of phi=0 crossings,
+    num_filaments * |phi_end - phi_start| / (2*pi). Counting the crossings found within
+    atol instead also counts filament ends that lie near phi=0 without crossing it.
     """
 
     # Work in the toroidal-angle column of the already-offset filaments.
@@ -60,7 +64,8 @@ def _average_phi0_poloidal_arc_spacing(
     # arc-length gaps between consecutive filaments/crossings.
     crossing_arcs = np.sort(arc[crossing_point_idxs] % total_arc)
     arc_distances = np.diff(np.r_[crossing_arcs, crossing_arcs[0] + total_arc])
-    return float(np.mean(arc_distances)), arc_distances.tolist()
+    num_crossings = tor.shape[0] * abs(tor[0, -1] - tor[0, 0]) / (2 * np.pi)
+    return float(total_arc / num_crossings), arc_distances.tolist()
 
 
 def filament_offsets(num_filaments: int) -> np.ndarray:
