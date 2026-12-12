@@ -574,6 +574,25 @@ class TestToroidalFilamentTracer:
         assert filament_ds.attrs["current_density_units"] == "A/m"
         assert "current_density [1 A/m]" in filament_ds.attrs["current_normalization"]
 
+    @pytest.mark.parametrize("mode", [(2, 1), (3, 2)])
+    def test_average_spacing_with_filament_ends_near_phi0(self, mode):
+        """With 60 filaments, filament ends lie within the crossing tolerance of phi=0
+        without crossing it; the average spacing must still be 2 pi a / (N q)."""
+        minor_radius = 0.3
+        num_filaments = 60
+        tracer = ToroidalFilamentTracer(
+            mode, R0=1.0, Z0=0.0, a=minor_radius, base_num_points=401
+        )
+        filament_ds = tracer.get_filament_ds(
+            num_filaments=num_filaments, coordinate_system="cylindrical"
+        )
+        q = mode[0] / mode[1]
+        np.testing.assert_allclose(
+            filament_ds.attrs["average_poloidal_arc_spacing"],
+            2 * np.pi * minor_radius / (num_filaments * q),
+            rtol=1e-3,
+        )
+
     @pytest.mark.parametrize(
         "mode",
         [
